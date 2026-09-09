@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snooker Draw Generator v8.11</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #0a192f; color: #fff; padding: 20px; max-width: 900px; margin: auto; }
+  h1 { color: #64ffda; text-align: center; margin-bottom: 5px; }
+.subtitle { text-align: center; color: #8892b0; margin-bottom: 15px; font-size: 14px; }
+.instructions { background: #112240; padding: 15px; border-radius: 10px; margin: 15px 0; font-size: 14px; line-height: 1.6; }
+.instructions b { color: #64ffda; }
+  textarea { width: 100%; height: 100px; padding: 10px; border-radius: 8px; border: none; font-size: 16px; background: #233554; color: #fff; box-sizing: border-box; }
+.player-count { color: #64ffda; font-size: 14px; margin-top: 5px; font-weight: bold; }
+  input[type="number"] { width: 50px; padding: 8px; margin: 0 5px; border-radius: 6px; border: none; font-size: 16px; background: #0a192f; color: #64ffda; text-align: center; font-weight: bold; }
+  input.error { outline: 2px solid #ff5555!important; background: #3a1e1e!important; }
+  input.setting { width: 100%; padding: 12px; margin-top: 8px; border-radius: 8px; border: none; font-size: 16px; background: #233554; color: #fff; text-align: center; box-sizing: border-box; }
+.btn-row { display: flex; justify-content: space-between; gap: 2%; flex-wrap: wrap; }
+.btn { width: 32%; padding: 15px 5px; margin-top: 10px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
+  button { background: #64ffda; color: #0a192f; }
+.btn-reshuffle { background: #FFD700; color: #000; }
+.btn-reshuffle:disabled { background: #555; color: #888; cursor: not-allowed; }
+.btn-share { background: #25D366; color: #fff; }
+.btn-download { background: #2196F3; color: #fff; width: 100%; }
+.btn-danger { background: #ff5555; color: #fff; width: 100%; padding: 18px; font-size: 18px; margin-top: 12px; border-radius: 10px; }
+.settings { background: #112240; padding: 15px; border-radius: 10px; margin: 15px 0; }
+.setting-row { display: flex; gap: 15px; }
+.setting-row > div { flex: 1; }
+  label { margin-top: 10px; display: block; color: #8892b0; font-size: 14px; }
+.round { background: #112240; padding: 15px; margin-top: 20px; border-radius: 10px; }
+.round h2 { color: #64ffda; margin: 0 0 10px 0; font-size: 18px; }
+.match { background: #233554; padding: 10px; margin: 8px 0; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; }
+.match.winner { background: #1e3a2e; border-left: 4px solid #64ffda; }
+.match.locked { opacity: 0.8; }
+.match-name { flex: 1; font-size: 15px; }
+.match-name.waiting { color: #8892b0; font-style: italic; }
+.match.self-match { background: #5a1e1e; border: 2px solid red; }
+.score-box { display: flex; align-items: center; }
+.bye-info { color: #64ffda; font-style: italic; margin: 5px 0 15px 0; }
+.signature { text-align: center; margin-top: 30px; padding: 15px; color: #8892b0; font-size: 14px; border-top: 1px solid #233554; }
+.signature a { color: #64ffda; text-decoration: none; }
+  #output { display: none; }
+.tournament-title { text-align: center; color: #64ffda; font-size: 22px; font-weight: bold; margin: 20px 0 10px 0; }
+.final-match { border: 2px solid gold; }
+.bronze-match { border: 2px solid #cd7f32; }
+.place-badge { font-size: 11px; font-weight: bold; margin-right: 6px; padding: 2px 5px; border-radius: 4px; }
+.place-1 { background: gold; color: #000; }
+.place-2 { background: #C0C0C0; color: #000; }
+.place-3 { background: #cd7f32; color: #000; }
+.place-4 { background: #555; color: #fff; }
+.podium { background: #112240; padding: 15px; border-radius: 10px; margin-top: 20px; text-align: center; }
+.podium h2 { color: #64ffda; }
+</style>
+</head>
+<body>
+
+<h1>🏆 Snooker Bracket Maker</h1>
+<p class="subtitle">Made by <b>Never Mutanga</b></p>
+
+<div class="instructions">
+<b>How to use:</b><br>
+1. Enter Tournament Name<br>
+2. Paste player names separated by commas<br>
+3. Set "Race to" for each round<br>
+4. Click Generate Draw<br>
+<b>Note:</b> Ties allowed below race limit
+</div>
+
+<label>Tournament Name:</label>
+<input type="text" id="tournamentName" class="setting" value="Harare Open 2026" oninput="saveData()">
+
+<p>Enter names separated by commas</p>
+<textarea id="players" placeholder="Type names here..." oninput="updateCount()"></textarea>
+<div class="player-count" id="playerCount">Players entered: 0</div>
+
+<div class="settings">
+<div class="setting-row">
+<div>
+<label>All Rounds - Race to:</label>
+<input type="number" id="race" value="5" min="1" max="35" class="setting" oninput="saveData()">
+</div>
+<div>
+<label>3rd/4th Playoff - Race to:</label>
+<input type="number" id="bronzeRace" value="5" min="1" max="35" class="setting" oninput="saveData()">
+</div>
+</div>
+<label>Final - Race to:</label>
+<input type="number" id="finalRace" value="7" min="1" max="35" class="setting" oninput="saveData()">
+</div>
+
+<div class="btn-row">
+<button class="btn" id="genBtn">Generate Draw</button>
+<button class="btn btn-reshuffle" id="reshuffleBtn">🔄 Reshuffle</button>
+<button class="btn btn-share" id="shareBtn">📤 Share</button>
+</div>
+<button class="btn btn-download" id="downloadBtn">📷 Download</button>
+<button class="btn-danger" id="resetBtn">🗑️ New Tournament</button>
+
+<div id="output"></div>
+<div id="podium"></div>
+
+<div class="signature">
+  Code made by <b>Never Mutanga</b> | Contact: <a href="https://wa.me/263783357144">@ +263783357144</a> © 2026 v8.11
+</div>
+
+<script>
+let tournamentData = [];
+let isRendering = false;
+let semiLosers = [];
+let originalPlayers = [];
+let bronzeScores = {s1: null, s2: null};
+const STORAGE_KEY = 'snookerTournament_v89';
+
+document.getElementById('genBtn').addEventListener('click', generateDraw);
+document.getElementById('resetBtn').addEventListener('click', resetDraw);
+document.getElementById('reshuffleBtn').addEventListener('click', reshuffleDraw);
+document.getElementById('shareBtn').addEventListener('click', shareBracket);
+document.getElementById('downloadBtn').addEventListener('click', downloadBracket);
+
+function cleanPlayers(arr) {
+  let seen = new Set();
+  return arr.map(s => s.trim()).filter(s => s).filter(s => {
+    let key = s.toLowerCase();
+    if(seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function updateCount() {
+  let players = document.getElementById('players').value.split(',');
+  players = cleanPlayers(players);
+  document.getElementById('playerCount').textContent = `Players entered: ${players.length}`;
+  originalPlayers = players;
+  saveData();
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    tournamentName: document.getElementById('tournamentName').value,
+    players: document.getElementById('players').value,
+    race: document.getElementById('race').value,
+    finalRace: document.getElementById('finalRace').value,
+    bronzeRace: document.getElementById('bronzeRace').value,
+    tournamentData: tournamentData,
+    originalPlayers: originalPlayers,
+    semiLosers: semiLosers,
+    bronzeScores: bronzeScores
+  }));
+}
+
+function loadData() {
+  let data = localStorage.getItem(STORAGE_KEY);
+  if (!data) return;
+  data = JSON.parse(data);
+  document.getElementById('tournamentName').value = data.tournamentName || 'Harare Open 2026';
+  document.getElementById('players').value = data.players;
+  document.getElementById('race').value = data.race;
+  document.getElementById('finalRace').value = data.finalRace;
+  document.getElementById('bronzeRace').value = data.bronzeRace || 5;
+  tournamentData = data.tournamentData || [];
+  originalPlayers = data.originalPlayers || [];
+  semiLosers = data.semiLosers || [];
+  bronzeScores = data.bronzeScores || {s1: null, s2: null};
+  updateCount();
+  if(tournamentData.length > 0) {
+    propagateWinners();
+    renderBracket(true);
+  }
+  updateReshuffleButton();
+}
+
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+function nextPowerOf2(n) {
+  return Math.pow(2, Math.ceil(Math.log2(n)));
+}
+
+function getRoundName(count) {
+  if (count === 2) return "FINAL";
+  if (count === 4) return "SEMIS";
+  if (count === 8) return "QUARTERFINALS";
+  if (count === 16) return "LAST 16";
+  if (count === 32) return "LAST 32";
+  if (count === 64) return "LAST 64";
+  return `LAST ${count}`;
+}
+
+// v8.10 FIX: nextRoundMatchCount already equals the NUMBER OF PLAYERS
+// entering the next round (roundSize / 2). The old code multiplied it by 2
+// again, which doubled the field every round (e.g. 20 players: round1 size
+// 32 -> round2 incorrectly size 32 again -> infinite non-shrinking loop).
+// That's what caused missing/duplicated rounds and "Waiting... vs
+// Waiting..." ghost matches for non-power-of-2 player counts.
+function buildBracket(players) {
+  players = cleanPlayers(players);
+  if(players.length < 2) return [];
+  semiLosers = [];
+  bronzeScores = {s1: null, s2: null};
+  let bracket = [];
+  let currentPlayers = shuffle([...players]);
+
+  while(currentPlayers.length > 1){
+    let roundSize = nextPowerOf2(currentPlayers.length);
+    let byes = roundSize - currentPlayers.length;
+    let playingCount = currentPlayers.length - byes;
+    let nextRoundSize = roundSize / 2; // = number of players advancing to next round
+
+    let matches = [];
+    for(let i=0; i<playingCount; i+=2){
+      let p1 = currentPlayers[i];
+      let p2 = currentPlayers[i+1];
+      if(!p2) {
+        matches.push({p1: p1, p2: "BYE", score1: null, score2: null, winner: p1, locked: true});
+      } else {
+        matches.push({p1: p1, p2: p2, score1: null, score2: null, winner: null, locked: false});
+      }
+    }
+
+    let byePlayers = currentPlayers.slice(playingCount);
+    bracket.push({ size: roundSize, matches: matches, byes: byePlayers });
+
+    if(nextRoundSize <= 1) break;
+    // FIX: exactly nextRoundSize TBD placeholders — not nextRoundSize * 2
+    currentPlayers = new Array(nextRoundSize).fill("TBD");
+  }
+  return bracket;
+}
+
+function hasAnyScore(){
+  for(let round of tournamentData){
+    for(let match of round.matches){
+      if(match.score1!== null || match.score2!== null) return true;
+    }
+  }
+  return false;
+}
+
+function updateReshuffleButton(){
+  let btn = document.getElementById('reshuffleBtn');
+  btn.disabled = hasAnyScore() || tournamentData.length === 0;
+}
+
+function reshuffleDraw(){
+  if(originalPlayers.length < 2){ alert("Generate a draw first!"); return; }
+  if(hasAnyScore()){ alert("Cannot reshuffle after scores are entered!"); return; }
+  if(!confirm("This will randomize all matchups. Continue?")) return;
+  tournamentData = buildBracket(originalPlayers);
+  renderBracket(true);
+  saveData();
+}
+
+function updateBronzeScore() {
+  if(isRendering) return;
+  let race = parseInt(document.getElementById('bronzeRace').value);
+  let s1El = document.getElementById('bronze-s1');
+  let s2El = document.getElementById('bronze-s2');
+  let matchDiv = document.getElementById('bronze-match');
+
+  let score1 = s1El.value === ''? null : parseInt(s1El.value);
+  let score2 = s2El.value === ''? null : parseInt(s2El.value);
+
+  s1El.classList.remove('error'); s2El.classList.remove('error'); matchDiv.classList.remove('winner');
+
+  if ((score1!== null && score1 > race) || (score2!== null && score2 > race)) {
+    if (score1!== null && score1 > race) { s1El.value = race; score1 = race; s1El.classList.add('error'); }
+    if (score2!== null && score2 > race) { s2El.value = race; score2 = race; s2El.classList.add('error'); }
+    return;
+  }
+  if (score1!== null && score2!== null && score1 === score2 && score1 >= race) {
+    s1El.classList.add('error'); s2El.classList.add('error'); alert(`No ties at ${race}-${race}!`); return;
+  }
+
+  bronzeScores.s1 = score1; bronzeScores.s2 = score2;
+  if (score1!== null && score1 >= race) { matchDiv.classList.add('winner'); }
+  else if (score2!== null && score2 >= race) { matchDiv.classList.add('winner'); }
+  
+  renderPodium();
+  saveData();
+}
+
+function updateScore(rIdx, mIdx) {
+  if(isRendering) return;
+  let race = rIdx === tournamentData.length - 1? parseInt(document.getElementById('finalRace').value) : parseInt(document.getElementById('race').value);
+  let match = tournamentData[rIdx].matches[mIdx];
+  let s1El = document.getElementById(`s${rIdx}-${mIdx}-1`);
+  let s2El = document.getElementById(`s${rIdx}-${mIdx}-2`);
+  let matchDiv = document.getElementById(`m${rIdx}-${mIdx}`);
+
+  let score1 = s1El.value === ''? null : parseInt(s1El.value);
+  let score2 = s2El.value === ''? null : parseInt(s2El.value);
+
+  let hasError = false;
+  s1El.classList.remove('error'); s2El.classList.remove('error');
+
+  if ((score1!== null && score1 > race) || (score2!== null && score2 > race)) {
+    if (score1!== null && score1 > race) { s1El.value = race; score1 = race; s1El.classList.add('error'); }
+    if (score2!== null && score2 > race) { s2El.value = race; score2 = race; s2El.classList.add('error'); }
+    hasError = true;
+  }
+  if (score1!== null && score2!== null && score1 === score2 && score1 >= race) {
+    s1El.classList.add('error'); s2El.classList.add('error'); alert(`No ties at ${race}-${race}!`); hasError = true;
+  }
+
+  if(hasError){ 
+    match.score1 = null; match.score2 = null; 
+    if(match.winner){ match.winner = null; match.locked = false; matchDiv.classList.remove('winner', 'locked'); propagateWinners(); }
+    return; 
+  }
+
+  let oldWinner = match.winner;
+  match.score1 = score1; match.score2 = score2;
+
+  let newWinner = null;
+  if (score1!== null && score1 >= race) { newWinner = match.p1; }
+  else if (score2!== null && score2 >= race) { newWinner = match.p2; }
+  
+  match.winner = newWinner;
+  if(newWinner){ match.locked = true; matchDiv.classList.add('winner', 'locked'); } 
+  else { match.locked = false; matchDiv.classList.remove('winner', 'locked'); }
+
+  // v8.10 FIX: propagate on ANY change of winner, including when a result is
+  // undone (newWinner === null). The old condition required newWinner!==null,
+  // so undoing a score never cleared that player's name out of later rounds.
+  if(oldWinner !== newWinner){ propagateWinners(); }
+  
+  renderPodium();
+  updateReshuffleButton();
+  saveData();
+}
+
+// v8.10: keeps a downstream match's DOM (name, score boxes, winner/locked
+// styling) fully in sync with its data — used when propagation invalidates
+// a match because a player feeding into it just changed or disappeared.
+function refreshMatchFull(rIdx, mIdx){
+  let match = tournamentData[rIdx].matches[mIdx];
+  let matchDiv = document.getElementById(`m${rIdx}-${mIdx}`);
+  if(!match || !matchDiv) return;
+  updateMatchDOM(rIdx, mIdx);
+  matchDiv.classList.toggle('winner', !!match.winner);
+  matchDiv.classList.toggle('locked', !!match.locked);
+  let s1El = document.getElementById(`s${rIdx}-${mIdx}-1`);
+  let s2El = document.getElementById(`s${rIdx}-${mIdx}-2`);
+  if(s1El) s1El.value = match.score1 === null? '' : match.score1;
+  if(s2El) s2El.value = match.score2 === null? '' : match.score2;
+}
+
+function propagateWinners(){
+  if(isRendering) return;
+  isRendering = true;
+  semiLosers = [];
+  for(let r=1; r<tournamentData.length; r++){
+    let prev = tournamentData[r-1];
+    let curr = tournamentData[r];
+
+    if(prev.size === 4){
+      prev.matches.forEach(m => {
+        if(m.winner && m.winner!== "BYE"){
+          let loser = m.winner === m.p1? m.p2 : m.p1;
+          if(loser!== "TBD" && loser!== "BYE" &&!semiLosers.includes(loser)) semiLosers.push(loser);
+        }
+      });
+    }
+
+    // Fill winners into next round matches (or reset to TBD if the source
+    // match no longer has a winner — v8.10 fix so undo actually clears it)
+    for(let i=0; i<prev.matches.length; i++){
+      let match = prev.matches[i];
+      let targetMatchIdx = Math.floor(i/2);
+      let slot = i % 2; // 0 = p1, 1 = p2
+      let target = curr.matches[targetMatchIdx];
+      if(!target) continue;
+
+      let value = match.winner ? match.winner : "TBD";
+      let changed = false;
+      if(slot === 0 && target.p1 !== value){ target.p1 = value; changed = true; }
+      if(slot === 1 && target.p2 !== value){ target.p2 = value; changed = true; }
+
+      if(changed){
+        // If the target match already had a recorded winner that no longer
+        // matches either player in the slot, that result is stale — clear it
+        // so it doesn't silently keep propagating a name that's gone.
+        if(target.winner && target.winner !== target.p1 && target.winner !== target.p2){
+          target.winner = null;
+          target.locked = false;
+          target.score1 = null;
+          target.score2 = null;
+        }
+        refreshMatchFull(r, targetMatchIdx);
+      }
+    }
+    
+    // Fill byes
+    let byeSlot = prev.matches.length;
+    prev.byes.forEach(p => {
+      let targetMatchIdx = Math.floor(byeSlot/2);
+      let slot = byeSlot % 2;
+      if(curr.matches[targetMatchIdx]){
+        if(slot === 0) curr.matches[targetMatchIdx].p1 = p;
+        else curr.matches[targetMatchIdx].p2 = p;
+        updateMatchDOM(r, targetMatchIdx);
+      }
+      byeSlot++;
+    });
+  }
+  updateBronzeMatch();
+  isRendering = false;
+}
+
+function updateBronzeMatch(){
+  let bronzeDiv = document.getElementById('bronze-match');
+  if(!bronzeDiv) return;
+  let p3 = semiLosers[0] || "Waiting...";
+  let p4 = semiLosers[1] || "Waiting...";
+  let nameSpan = bronzeDiv.querySelector('.match-name');
+  nameSpan.innerHTML = `<span class="place-badge place-3">3rd</span>${p3} vs <span class="place-badge place-4">4th</span>${p4}`;
+}
+
+function updateMatchDOM(rIdx, mIdx){
+  let match = tournamentData[rIdx].matches[mIdx];
+  let matchDiv = document.getElementById(`m${rIdx}-${mIdx}`);
+  if(!matchDiv) return;
+  let displayP1 = match.p1 === "TBD"? "Waiting..." : match.p1;
+  let displayP2 = match.p2 === "TBD"? "Waiting..." : match.p2;
+  let waitingClass = (match.p1 === "TBD" || match.p2 === "TBD")? 'waiting' : '';
+  let selfClass = (match.p1!== "TBD" && match.p1 === match.p2)? 'self-match' : '';
+  let nameSpan = matchDiv.querySelector('.match-name');
+  nameSpan.className = `match-name ${waitingClass} ${selfClass}`;
+  nameSpan.textContent = `${displayP1} vs ${displayP2}`;
+}
+
+function renderPodium(){
+  let podiumDiv = document.getElementById('podium');
+  let finalRound = tournamentData[tournamentData.length-1];
+  if(!finalRound ||!finalRound.matches[0].winner) { podiumDiv.innerHTML = ''; return; }
+
+  let winner = finalRound.matches[0].winner;
+  let loser = winner === finalRound.matches[0].p1? finalRound.matches[0].p2 : finalRound.matches[0].p1;
+
+  let html = `<div class="podium"><h2>🏆 FINAL RESULTS 🏆</h2>`;
+  html += `<p><span class="place-badge place-1">1st</span> ${winner}</p>`;
+  html += `<p><span class="place-badge place-2">2nd</span> ${loser}</p>`;
+  
+  let race = parseInt(document.getElementById('bronzeRace').value);
+  let bronze3rd = null;
+  if(bronzeScores.s1 >= race) bronze3rd = semiLosers[0];
+  if(bronzeScores.s2 >= race) bronze3rd = semiLosers[1];
+  let bronze4th = bronze3rd === semiLosers[0]? semiLosers[1] : semiLosers[0];
+
+  if(bronze3rd){
+    html += `<p><span class="place-badge place-3">3rd</span> ${bronze3rd}</p>`;
+    html += `<p><span class="place-badge place-4">4th</span> ${bronze4th}</p>`;
+  } else if(semiLosers.length === 2){
+    html += `<p><span class="place-badge place-3">3rd</span> ${semiLosers[0]}</p>`;
+    html += `<p><span class="place-badge place-4">4th</span> ${semiLosers[1]}</p>`;
+  }
+  html += `</div>`;
+  podiumDiv.innerHTML = html;
+}
+
+function renderBracket(fullRender = false){
+  if(!fullRender) return;
+  isRendering = true;
+  let raceTo = parseInt(document.getElementById('race').value);
+  let finalRaceTo = parseInt(document.getElementById('finalRace').value);
+  let bronzeRaceTo = parseInt(document.getElementById('bronzeRace').value);
+  let tournamentName = document.getElementById('tournamentName').value;
+  let output = `<div class="tournament-title">${tournamentName}</div>`;
+
+  tournamentData.forEach((round, rIdx) => {
+    let race = rIdx === tournamentData.length - 1? finalRaceTo : raceTo;
+    let isFinal = rIdx === tournamentData.length - 1;
+    let isSemis = round.size === 4;
+    output += `<div class="round"><h2>${getRoundName(round.size)}: Race to ${race} - ${round.matches.length} matches</h2>`;
+    if(round.byes.length > 0){
+      output += `<div class="bye-info">${round.byes.length} Players get a bye to ${getRoundName(round.size/2)}</div>`;
+    }
+    round.matches.forEach((match, mIdx) => {
+      let displayP1 = match.p1 === "TBD"? "Waiting..." : match.p1;
+      let displayP2 = match.p2 === "TBD"? "Waiting..." : match.p2;
+      let waitingClass = (match.p1 === "TBD" || match.p2 === "TBD")? 'waiting' : '';
+      let selfClass = (match.p1!== "TBD" && match.p1 === match.p2)? 'self-match' : '';
+      let winnerClass = match.winner? 'winner' : '';
+      let lockedClass = match.locked? 'locked' : '';
+      let finalClass = isFinal? 'final-match' : '';
+      let val1 = match.score1 === null? '' : match.score1;
+      let val2 = match.score2 === null? '' : match.score2;
+      output += `<div class="match ${winnerClass} ${lockedClass} ${finalClass} ${selfClass}" id="m${rIdx}-${mIdx}">`;
+      output += `<span class="match-name ${waitingClass}">${displayP1} vs ${displayP2}</span>`;
+      output += `<div class="score-box">`;
+      output += `<input type="number" id="s${rIdx}-${mIdx}-1" value="${val1}" min="0" max="${race}" oninput="updateScore(${rIdx},${mIdx})">`;
+      output += `<span>-</span>`;
+      output += `<input type="number" id="s${rIdx}-${mIdx}-2" value="${val2}" min="0" max="${race}" oninput="updateScore(${rIdx},${mIdx})">`;
+      output += `</div></div>`;
+    });
+    output += `</div>`;
+
+    if(isSemis){
+      let bVal1 = bronzeScores.s1 === null? '' : bronzeScores.s1;
+      let bVal2 = bronzeScores.s2 === null? '' : bronzeScores.s2;
+      output += `<div class="round"><h2>🥉 3rd/4th PLACE PLAYOFF: Race to ${bronzeRaceTo}</h2>`;
+      let p3 = semiLosers[0] || "Waiting...";
+      let p4 = semiLosers[1] || "Waiting...";
+      output += `<div class="match bronze-match" id="bronze-match">`;
+      output += `<span class="match-name"><span class="place-badge place-3">3rd</span>${p3} vs <span class="place-badge place-4">4th</span>${p4}</span>`;
+      output += `<div class="score-box">`;
+      output += `<input type="number" id="bronze-s1" value="${bVal1}" min="0" max="${bronzeRaceTo}" oninput="updateBronzeScore()">`;
+      output += `<span>-</span>`;
+      output += `<input type="number" id="bronze-s2" value="${bVal2}" min="0" max="${bronzeRaceTo}" oninput="updateBronzeScore()">`;
+      output += `</div></div></div>`;
+    }
+  });
+
+  document.getElementById('output').innerHTML = output;
+  document.getElementById('output').style.display = 'block';
+  renderPodium();
+  isRendering = false;
+}
+
+function generateDraw() {
+  let players = document.getElementById('players').value.split(',');
+  players = cleanPlayers(players);
+  if (players.length < 2) { alert("Need at least 2 players!"); return; }
+  originalPlayers = players;
+  tournamentData = buildBracket(players);
+  renderBracket(true);
+  updateReshuffleButton();
+  saveData();
+}
+
+function resetDraw() {
+  if (!confirm("Start new tournament?")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  document.getElementById('players').value = '';
+  document.getElementById('tournamentName').value = 'Harare Open 2026';
+  document.getElementById('output').style.display = 'none';
+  document.getElementById('output').innerHTML = '';
+  document.getElementById('podium').innerHTML = '';
+  tournamentData = [];
+  originalPlayers = [];
+  semiLosers = [];
+  bronzeScores = {s1: null, s2: null};
+  updateCount();
+  updateReshuffleButton();
+}
+
+// v8.11: builds a full text summary (round names, match scores, bronze
+// match, podium) for sharing — not just the raw player list.
+function buildShareText(){
+  let tournamentName = document.getElementById('tournamentName').value;
+  let lines = [`🏆 *${tournamentName}* 🏆`, ''];
+
+  if(tournamentData.length === 0){
+    let players = document.getElementById('players').value;
+    lines.push(`Players: ${players}`);
+  } else {
+    tournamentData.forEach((round, rIdx) => {
+      let isFinal = rIdx === tournamentData.length - 1;
+      let race = isFinal ? parseInt(document.getElementById('finalRace').value) : parseInt(document.getElementById('race').value);
+      lines.push(`*${getRoundName(round.size)}* (Race to ${race})`);
+
+      round.matches.forEach(match => {
+        let p1 = match.p1 === "TBD" ? "Waiting..." : match.p1;
+        let p2 = match.p2 === "TBD" ? "Waiting..." : match.p2;
+        if(match.p2 === "BYE"){
+          lines.push(`${p1} - BYE`);
+        } else if(match.score1 !== null || match.score2 !== null){
+          let s1 = match.score1 === null ? 0 : match.score1;
+          let s2 = match.score2 === null ? 0 : match.score2;
+          let name1 = (match.winner && match.winner === match.p1) ? `*${p1}*` : p1;
+          let name2 = (match.winner && match.winner === match.p2) ? `*${p2}*` : p2;
+          lines.push(`${name1} ${s1} - ${s2} ${name2}`);
+        } else {
+          lines.push(`${p1} vs ${p2}`);
+        }
+      });
+      lines.push('');
+
+      if(round.size === 4){
+        let bronzeRace = parseInt(document.getElementById('bronzeRace').value);
+        lines.push(`*3rd/4th Playoff* (Race to ${bronzeRace})`);
+        let p3 = semiLosers[0] || "Waiting...";
+        let p4 = semiLosers[1] || "Waiting...";
+        if(bronzeScores.s1 !== null || bronzeScores.s2 !== null){
+          let s1 = bronzeScores.s1 === null ? 0 : bronzeScores.s1;
+          let s2 = bronzeScores.s2 === null ? 0 : bronzeScores.s2;
+          lines.push(`${p3} ${s1} - ${s2} ${p4}`);
+        } else {
+          lines.push(`${p3} vs ${p4}`);
+        }
+        lines.push('');
+      }
+    });
+
+    let finalRound = tournamentData[tournamentData.length - 1];
+    if(finalRound && finalRound.matches[0].winner){
+      let winner = finalRound.matches[0].winner;
+      let loser = winner === finalRound.matches[0].p1 ? finalRound.matches[0].p2 : finalRound.matches[0].p1;
+      lines.push(`🏆 *FINAL RESULTS* 🏆`);
+      lines.push(`🥇 1st: ${winner}`);
+      lines.push(`🥈 2nd: ${loser}`);
+
+      let bronzeRaceVal = parseInt(document.getElementById('bronzeRace').value);
+      let bronze3rd = null;
+      if(bronzeScores.s1 !== null && bronzeScores.s1 >= bronzeRaceVal) bronze3rd = semiLosers[0];
+      if(bronzeScores.s2 !== null && bronzeScores.s2 >= bronzeRaceVal) bronze3rd = semiLosers[1];
+      let bronze4th = bronze3rd === semiLosers[0] ? semiLosers[1] : semiLosers[0];
+
+      if(bronze3rd){
+        lines.push(`🥉 3rd: ${bronze3rd}`);
+        lines.push(`4th: ${bronze4th}`);
+      } else if(semiLosers.length === 2){
+        lines.push(`🥉 3rd: ${semiLosers[0]}`);
+        lines.push(`4th: ${semiLosers[1]}`);
+      }
+      lines.push('');
+    }
+  }
+
+  lines.push('Made with Snooker Bracket Maker by Never Mutanga');
+  return lines.join('\n');
+}
+
+async function shareBracket() {
+  if(isRendering) return;
+  let tournamentName = document.getElementById('tournamentName').value;
+  let shareText = buildShareText();
+  if (navigator.share) {
+    try { await navigator.share({ title: tournamentName, text: shareText }); } catch (err) {}
+  } else {
+    navigator.clipboard.writeText(shareText);
+    alert("Copied to clipboard!");
+  }
+}
+
+function downloadBracket() {
+  window.print();
+}
+
+window.onload = loadData;
+</script>
+</body>
+</html>
